@@ -1,5 +1,74 @@
-public class App {
-    public static void main(String[] args) throws Exception {
-        System.out.println("Hello, World!");
+package com.fitness.dao;
+
+import com.fitness.model.User;
+import java.sql.*;
+import org.mindrot.jbcrypt.BCrypt;
+
+public class UserDAO {
+    private Connection getConnection() throws SQLException {
+        String url = "jdbc:mysql://localhost:3306/fitness_tracker";
+        String user = "root";
+        String password = "ed0924!";
+        return DriverManager.getConnection(url, user, password);
+    }
+
+
+
+    public boolean isEmailTaken(String email) throws SQLException {
+        String query = "SELECT * FROM users WHERE email = ?";
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(query)) {
+            ps.setString(1, email);
+            ResultSet rs = ps.executeQuery();
+            return rs.next();
+        }
+
+    }
+    public void createUser(User user) throws SQLException {
+        String query = "INSERT INTO users (name, email, password) VALUES (?, ?, ?)";
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(query)) {
+            String hashed = BCrypt.hashpw(user.getPassword(), BCrypt.gensalt());
+            ps.setString(1, user.getName());
+            ps.setString(2, user.getEmail());
+            ps.setString(3, hashed);
+            ps.executeUpdate();
+        }
+    }
+
+    public void getUserByEmail(String email) throws SQLException {
+        String query = "SELECT * FROM users WHERE email = ?";
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(query)) {
+            ps.setString(1, email);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                User user = new User();
+                user.setUserId(rs.getInt("user_id"));
+                user.setName(rs.getString("name"));
+                user.setEmail(rs.getString("email"));
+                user.setPassword(rs.getString("password"));
+                return user;
+            }
+            return null;
+        }
+    }
+    public void updateUser(User user) throws SQLException {
+        String query = "UPDATE users SET name=?, email=? WHERE user_id=?";
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(query)) {
+            ps.setString(1, user.getName());
+            ps.setString(2, user.getEmail());
+            ps.setInt(3, user.getUserId());
+            ps.executeUpdate();
+        }
+    }
+    public void deleteUser(int userId) throws SQLException {
+        String query = "DELETE FROM users WHERE user_id=?";
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(query)) {
+            ps.setInt(1, userId);
+            ps.executeUpdate();
+        }
     }
 }
